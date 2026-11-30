@@ -1,0 +1,40 @@
+name: Package Fusion add-in
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build installable ZIP
+        id: build
+        shell: bash
+        run: |
+          version=$(python3 -c 'import json; print(json.load(open("Image2Surface.manifest"))["version"])')
+          if [[ "$TAG" != "v$version" || ! "$version" =~ ^[0-9]+([.][0-9]+){1,3}$ ]]; then
+            echo "Expected a numeric release tag matching manifest version v$version" >&2
+            exit 1
+          fi
+          package="$RUNNER_TEMP/Image2Surface"
+          mkdir -p "$package"
+          cp -R Image2Surface.manifest Image2Surface.py Image2Surface.html Resources css js LICENSE.md "$package/"
+          archive="$RUNNER_TEMP/Image2Surface-$version.zip"
+          (cd "$RUNNER_TEMP" && zip -qr "$archive" Image2Surface -x "*/.gitignore" "*/__pycache__/*" "*.pyc")
+          unzip -tq "$archive"
+          echo "archive=$archive" >> "$GITHUB_OUTPUT"
+      - name: Create draft release with ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCHIVE: ${{ steps.build.outputs.archive }}
+        run: gh release create "$TAG" "$ARCHIVE" --verify-tag --draft --generate-notes
