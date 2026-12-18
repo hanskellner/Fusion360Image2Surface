@@ -6,28 +6,6 @@ or as a standalone web app.
 
 ![Image2Surface](./Resources/image2surface/image2surface-tooltip.png)
 
-## Standalone Web App
-
-Open [Image 2 Surface on GitHub Pages](https://hanskellner.github.io/Fusion360Image2Surface/),
-load an image, adjust the surface, and download either format:
-
-- **GLB** — glTF 2.0 binary with indexed triangles, normals, and per-vertex RGB
-  colors converted from image sRGB to glTF's linear color space. Coordinates
-  are converted to meters and right-handed Y-up, as expected by glTF viewers.
-- **OBJ** — triangulated right-handed Z-up geometry in the units selected in
-  the app. RGB values are appended to each `v` record. This is a common OBJ
-  extension, but applications that only implement the original OBJ
-  specification may ignore the colors.
-
-The standalone exporter removes invalid and degenerate faces and normalizes
-face winding before calculating normals. These changes apply only to downloaded
-models; Fusion continues to use its existing OBJ import path.
-
-The app is fully static. To host a fork with GitHub Pages, configure Pages to
-serve the repository's default branch from `/ (root)`. The root `index.html`
-opens `Image2Surface.html`. Three.js is loaded from jsDelivr, so the app
-requires an internet connection.
-
 ## ![Moon - Height map](./Resources/MoonHeightmap.jpg) Moon Surface Example
 
 This surface was created from a small height map of a crater on Earth's moon. The first image is the mesh created from the script. The second is the T-Spline surface created from the mesh.
@@ -46,7 +24,24 @@ This is a penny that was milled out of a 4"x4" block of 6061 Aluminum. The surfa
 
 ![Penny - Morphed spiral milling](./Resources/Penny_F360CAMMorphedSpiral3D.jpg)
 
-## Installation
+## Standalone Web App
+
+Open [Image 2 Surface on GitHub Pages](https://hanskellner.github.io/Fusion360Image2Surface/),
+load an image, adjust the surface, and download either format:
+
+- **GLB** — glTF 2.0 binary with indexed triangles, normals, and per-vertex RGB
+  colors converted from image sRGB to glTF's linear color space. Coordinates
+  are converted to meters and right-handed Y-up, as expected by glTF viewers.
+- **OBJ** — triangulated right-handed Z-up geometry in the units selected in
+  the app. RGB values are appended to each `v` record. This is a common OBJ
+  extension, but applications that only implement the original OBJ
+  specification may ignore the colors.
+
+The standalone exporter removes invalid and degenerate faces and normalizes
+face winding before calculating normals. These changes apply only to downloaded
+models; Fusion continues to use its existing OBJ import path.
+
+## Fusion Installation
 
 Please see the Fusion add-in install instructions here:
 
