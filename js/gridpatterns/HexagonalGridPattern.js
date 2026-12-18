@@ -45,7 +45,7 @@ MIT License: See https://github.com/hanskellner/Fusion360Image2Surface/LICENSE.m
             if (cols < 1 || rows < 1)
                 return mb.result();
 
-            // A hexagon edge is length R, so meshStep mm per R px of spacing.
+            // A hexagon edge is length R, so meshStep units per R px of spacing.
             var scale = ctx.meshStep / R;
             var imgCx = ctx.imageWidth / 2;
             var imgCy = ctx.imageHeight / 2;

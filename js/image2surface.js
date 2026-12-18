@@ -28,7 +28,8 @@ var _inputImage,
     _guiOptions,
     _lines,         // descriptors for each preview line (3.3 incremental updates)
     _structSig,     // structural signature of the current geometry (pattern + params + image dims)
-    _geomBounds;    // XYZ bounds of the current geometry, for camera framing
+    _geomBounds,    // XYZ bounds of the current geometry, for camera framing
+    _runtimeMode = 'detecting'; // detecting | fusion | standalone
 
 // Use TrackballControls instead of OrbitControls.
 var USE_TRACKBALL_CONTROLS = true;
@@ -217,6 +218,14 @@ function bindControls() {
         }
     });
 
+    var unitControl = document.getElementById('ctrl-unit');
+    if (unitControl) {
+        unitControl.addEventListener('change', function() {
+            if (_runtimeMode === 'standalone')
+                setDocumentUnit(unitControl.value);
+        });
+    }
+
     syncControlsFromOptions();
 }
 
@@ -273,6 +282,8 @@ function setDocumentUnit(unit) {
     _docUnit = unit;
 
     var def = currentUnitDef();
+    var unitControl = document.getElementById('ctrl-unit');
+    if (unitControl) unitControl.value = unit;
     var lblMesh = document.getElementById('label-meshStep');
     if (lblMesh) lblMesh.textContent = 'Stepover (' + def.label + ')';
     var lblMax = document.getElementById('label-maxHeight');
@@ -442,7 +453,7 @@ function patternParamValues(pattern) {
 }
 
 // Sample the image at a pixel (clamped to the image bounds) and return the
-// mesh height (mm) plus the line/vertex color (0..1).
+// mesh height in the active unit plus the line/vertex color (0..1).
 function samplePixel(px, py) {
     if (px < 0) px = 0; else if (px > _imageWidth - 1) px = _imageWidth - 1;
     if (py < 0) py = 0; else if (py > _imageHeight - 1) py = _imageHeight - 1;
@@ -862,6 +873,61 @@ function createMeshOBJString() {
     return Utils.createOBJString(_imageFileName || "", mesh);
 }
 
+// Build and sanitize the standalone export geometry without changing Fusion's
+// legacy OBJ path above.
+function createStandaloneMesh() {
+    if (_inputImage == null)
+        return null;
+
+    var result = activePattern().build(buildPatternContext());
+    if (!result.faces || result.faces.length === 0)
+        return null;
+
+    var mesh = ModelExport.prepareMesh(result);
+    return mesh.indices.length > 0 ? mesh : null;
+}
+
+function downloadBlob(contents, mimeType, filename) {
+    var blob = new Blob([contents], { type: mimeType });
+    var url = URL.createObjectURL(blob);
+    var anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = filename;
+    anchor.style.display = 'none';
+    document.body.appendChild(anchor);
+    anchor.click();
+    document.body.removeChild(anchor);
+    setTimeout(function() { URL.revokeObjectURL(url); }, 0);
+}
+
+function downloadSurface(format) {
+    if (_runtimeMode !== 'standalone')
+        return;
+    if (_inputImage == null) {
+        alert('Load an image before downloading a model.');
+        return;
+    }
+
+    try {
+        var mesh = createStandaloneMesh();
+        if (!mesh) {
+            alert('The current settings did not produce any exportable faces.');
+            return;
+        }
+
+        var baseName = ModelExport.sanitizeBaseName(_imageFileName);
+        var options = { unit: _docUnit, name: baseName };
+        if (format === 'glb') {
+            downloadBlob(ModelExport.createGLB(mesh, options), 'model/gltf-binary', baseName + '.glb');
+        } else if (format === 'obj') {
+            downloadBlob(ModelExport.createOBJ(mesh, options), 'text/plain;charset=utf-8', baseName + '.obj');
+        }
+    } catch (error) {
+        console.error('Model export failed:', error);
+        alert('Unable to export this model. Check the browser console for details.');
+    }
+}
+
 function animate() {
     requestAnimationFrame(animate);
     if (_controls)
@@ -957,6 +1023,35 @@ function setLoadPromptVisible(flag) {
 
 // --- Fusion palette bridge (HTML onclick + Python sendInfoToHTML) ----------
 
+function hostBridgeAvailable() {
+    try {
+        return (typeof adsk !== 'undefined' && adsk &&
+                typeof adsk.fusionSendData === 'function') ||
+               (typeof neutronJavaScriptObject !== 'undefined' &&
+                neutronJavaScriptObject);
+    } catch (e) {
+        return false;
+    }
+}
+
+function setRuntimeMode(mode) {
+    _runtimeMode = mode;
+
+    var fusionButton = document.getElementById('btn-generate');
+    var glbButton = document.getElementById('btn-download-glb');
+    var objButton = document.getElementById('btn-download-obj');
+    var unitRow = document.getElementById('row-unit');
+    var standalone = mode === 'standalone';
+
+    if (fusionButton) fusionButton.style.display = mode === 'fusion' ? '' : 'none';
+    if (glbButton) glbButton.style.display = standalone ? '' : 'none';
+    if (objButton) objButton.style.display = standalone ? '' : 'none';
+    if (unitRow) unitRow.style.display = standalone ? '' : 'none';
+
+    if (standalone)
+        setDocumentUnit(_docUnit);
+}
+
 function sendToHost(action, payload) {
     var data = { action: action };
     if (payload) {
@@ -1001,16 +1096,21 @@ function clearImage() {
     clearImageLoaded();
 }
 
-var _bridgeRetries = 40;
+// Fusion injects its bridge asynchronously. Wait briefly before treating a
+// normal browser as standalone so the same page can serve both runtimes.
+var _bridgeRetries = 8;
 
 function requestUnitsFromHost() {
-    var haveBridge =
-        (typeof adsk !== 'undefined' && adsk && typeof adsk.fusionSendData === 'function') ||
-        (typeof neutronJavaScriptObject !== 'undefined' && neutronJavaScriptObject);
-    if (!haveBridge && _bridgeRetries-- > 0) {
+    if (!hostBridgeAvailable() && _bridgeRetries-- > 0) {
         setTimeout(requestUnitsFromHost, 250);
         return;
     }
+    if (!hostBridgeAvailable()) {
+        setRuntimeMode('standalone');
+        return;
+    }
+
+    setRuntimeMode('fusion');
     applyUnitsFromMessage(sendToHost('ready', {}));
 }
 
@@ -1018,13 +1118,18 @@ window.sendInfoToFusion = sendInfoToFusion;
 window.clearImage = clearImage;
 window.clearImageLoaded = clearImageLoaded;
 window.createMeshOBJString = createMeshOBJString;
+window.downloadSurface = downloadSurface;
 window.setDocumentUnit = setDocumentUnit;
 
 window.fusionJavaScriptHandler = {
     handle: function (action, data) {
         try {
-            if (action === 'units')
+            if (action === 'units') {
+                // A slow Fusion bridge may arrive after standalone mode's
+                // bounded timeout. An actual host message is authoritative.
+                setRuntimeMode('fusion');
                 applyUnitsFromMessage(data);
+            }
             return 'OK';
         } catch (e) {
             console.log('fusionJavaScriptHandler error: ' + e);

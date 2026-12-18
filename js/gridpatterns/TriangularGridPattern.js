@@ -37,9 +37,9 @@ MIT License: See https://github.com/hanskellner/Fusion360Image2Surface/LICENSE.m
             if (cols < 2 || rows < 2)
                 return mb.result();
 
-            // Adjacent vertices are dx px apart and must end up meshStep mm
+            // Adjacent vertices are dx px apart and must end up meshStep units
             // apart, so the image->mesh scale is meshStep / dx (keeps meshStep
-            // meaning "mm between neighbouring vertices", as for the rect grid).
+            // meaning "distance between neighbouring vertices", as for the rect grid).
             var scale = ctx.meshStep / dx;
             var cx = ctx.imageWidth / 2;
             var cy = ctx.imageHeight / 2;

@@ -74,7 +74,7 @@ class ShowPaletteCommandExecuteHandler(adsk.core.CommandEventHandler):
                 # NOTE: do NOT add a ?v= query to this local HTML path - Fusion
                 # treats it as a literal filename and fails to load (blank page).
                 # The ?v= cache-busting lives only on the <script>/<link> tags.
-                palette = _ui.palettes.add('Image2SurfacePalette', 'Image2Surface', 'image2surface.html', True, True, True, 1200, 800)
+                palette = _ui.palettes.add('Image2SurfacePalette', 'Image2Surface', 'Image2Surface.html', True, True, True, 1200, 800)
 
                 # Float the palette.
                 palette.dockingState = adsk.core.PaletteDockingStates.PaletteDockStateFloating

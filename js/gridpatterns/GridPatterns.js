@@ -28,8 +28,8 @@ MIT License: See https://github.com/hanskellner/Fusion360Image2Surface/LICENSE.m
 //
 //   ctx.imageWidth, ctx.imageHeight   image pixel dimensions
 //   ctx.pixelStep                     pixels skipped between samples
-//   ctx.meshStep                      mm between adjacent vertices
-//   ctx.maxHeight                     mm height for the brightest pixel
+//   ctx.meshStep                      active units between adjacent vertices
+//   ctx.maxHeight                     active-unit height for brightest pixel
 //   ctx.params                        { paramId: value } for THIS pattern
 //   ctx.sample(px, py)                -> { z, r, g, b }  (height + color 0..1)
 //
