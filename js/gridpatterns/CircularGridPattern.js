@@ -43,7 +43,7 @@ MIT License: See https://github.com/hanskellner/Fusion360Image2Surface/LICENSE.m
             if (rings < 1)
                 return mb.result();
 
-            // Radial neighbours are ringSpacing px apart -> meshStep mm apart.
+            // Radial neighbours are ringSpacing px apart -> meshStep units apart.
             var scale = ctx.meshStep / ringSpacing;
 
             function addAt(px, py) {

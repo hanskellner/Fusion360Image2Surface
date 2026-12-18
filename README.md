@@ -1,8 +1,32 @@
 # ![](./Resources/image2surface/32x32.png) Autodesk Fusion Image 2 Surface Add-In
 
-This is an [Autodesk Fusion](http://fusion360.autodesk.com/) add-in that's used for generating surfaces from images.
+This project generates colored 3D surfaces from images. It can run as an
+[Autodesk Fusion](https://www.autodesk.com/products/fusion-360/overview) add-in
+or as a standalone web app.
 
 ![Image2Surface](./Resources/image2surface/image2surface-tooltip.png)
+
+## Standalone Web App
+
+Open [Image 2 Surface on GitHub Pages](https://hanskellner.github.io/Fusion360Image2Surface/),
+load an image, adjust the surface, and download either format:
+
+- **GLB** — glTF 2.0 binary with indexed triangles, normals, and per-vertex RGB
+  colors converted from image sRGB to glTF's linear color space. Coordinates
+  are converted to meters and right-handed Y-up, as expected by glTF viewers.
+- **OBJ** — triangulated right-handed Z-up geometry in the units selected in
+  the app. RGB values are appended to each `v` record. This is a common OBJ
+  extension, but applications that only implement the original OBJ
+  specification may ignore the colors.
+
+The standalone exporter removes invalid and degenerate faces and normalizes
+face winding before calculating normals. These changes apply only to downloaded
+models; Fusion continues to use its existing OBJ import path.
+
+The app is fully static. To host a fork with GitHub Pages, configure Pages to
+serve the repository's default branch from `/ (root)`. The root `index.html`
+opens `Image2Surface.html`. Three.js is loaded from jsDelivr, so the app
+requires an internet connection.
 
 ## ![Moon - Height map](./Resources/MoonHeightmap.jpg) Moon Surface Example
 
@@ -122,7 +146,10 @@ And here's the t-spline in the CAM environment being used to create toolpaths fo
 
 ## Development
 
-The palette UI is styled with [daisyUI](https://daisyui.com) (on Tailwind CSS) and rendered with [Three.js](https://threejs.org) (r137). The add-in itself ships **no build step and no runtime CSS tooling** — Fusion only loads the prebuilt, committed stylesheet `css/app.css`.
+The palette UI is styled with [daisyUI](https://daisyui.com) (on Tailwind CSS)
+and rendered with [Three.js](https://threejs.org) 0.184.0. The add-in and web
+app ship **no runtime build step or CSS tooling** — both load the prebuilt,
+committed stylesheet `css/app.css`.
 
 If you change the markup in `Image2Surface.html` (adding/removing daisyUI or Tailwind classes), regenerate the stylesheet:
 
@@ -138,6 +165,15 @@ npm run watch:css
 The parameter controls are plain HTML `range`/`checkbox` inputs (daisyUI `range` / `toggle`) wired to the surface generator in `js/image2surface.js`.
 
 The grid patterns are modular: each lives in its own file under `js/gridpatterns/` and self-registers with the `GridPatterns` registry. Adding a new pattern is a matter of dropping in a new file and a `<script>` tag — see [`docs/GRID_PATTERNS.md`](docs/GRID_PATTERNS.md) for the generator contract.
+
+Run the standalone export tests with:
+
+```bash
+npm test
+```
+
+The tests cover face cleanup, triangulation, winding, normals, unit/axis
+conversion, vertex colors, OBJ output, and GLB structure.
 
 ## Trouble Shooting
 

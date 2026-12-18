@@ -1,8 +1,8 @@
 # Grid Patterns
 
-The Image2Surface preview and exported mesh are produced by a **grid pattern**:
+The Image2Surface preview and exported meshes are produced by a **grid pattern**:
 a module that decides how the loaded image is sampled into a network of lines
-(for the preview) and faces (for the OBJ export). The user picks the pattern
+(for the preview) and faces (for Fusion, OBJ, and GLB export). The user picks the pattern
 from the *Grid Pattern* dropdown in the controls panel.
 
 Patterns are modular. Each lives in its own file under `js/gridpatterns/`, is
@@ -65,10 +65,10 @@ Called to (re)generate geometry. `ctx` provides:
 |-------|---------|
 | `ctx.imageWidth`, `ctx.imageHeight` | Image pixel dimensions. |
 | `ctx.pixelStep` | Global "pixels to skip" (the rectangular grid's spacing). |
-| `ctx.meshStep` | Millimetres between neighbouring vertices. |
-| `ctx.maxHeight` | Millimetres of height for the brightest pixel. |
+| `ctx.meshStep` | Active model units between neighbouring vertices. |
+| `ctx.maxHeight` | Active model units of height for the brightest pixel. |
 | `ctx.params` | `{ paramId: value }` for **this** pattern. |
-| `ctx.sample(px, py)` | Returns `{ z, r, g, b }` — height (mm) + color (0..1), clamped to the image. |
+| `ctx.sample(px, py)` | Returns `{ z, r, g, b }` — height in active model units + color (0..1), clamped to the image. |
 
 `build` must return the object produced by `GridPatterns.MeshBuilder.result()`:
 
@@ -77,7 +77,7 @@ Called to (re)generate geometry. `ctx` provides:
     positions: Float32Array(n*3),  // x, y mesh coords + z height, per vertex
     colors:    Float32Array(n*3),  // r, g, b (0..1), per vertex
     polylines: [ Int32Array, ... ],// vertex-index lists -> one THREE.Line each (preview)
-    faces:     [ [i,j,k(,l)], ... ]// polygons (tris/quads) -> exported OBJ surface
+    faces:     [ [i,j,k(,l)], ... ]// polygons (tris/quads) -> exported surface
 }
 ```
 
@@ -103,11 +103,30 @@ return mb.result();
 - Image `y = 0` is the **top**; mesh `y` is flipped so the surface is upright.
 - The mesh is centred on the origin.
 - Scale the image→mesh mapping so that vertices one spacing apart in pixels end
-  up `meshStep` mm apart. The shipped non-rectangular patterns compute
+  up `meshStep` active units apart. The shipped non-rectangular patterns compute
   `scale = meshStep / spacingPx` (where `spacingPx` is the pattern's cell size /
   ring spacing) and place vertices at `((px - imageWidth/2) * scale,
   (imageHeight/2 - py) * scale)`. This keeps `meshStep` meaning the same thing
   across every pattern.
+
+## Export boundary
+
+Fusion publication passes the pattern result through the original
+`Utils.buildMesh()` and OBJ serializer. Standalone downloads instead pass it
+through `ModelExport.prepareMesh()`, which:
+
+- validates vertex coordinates, colors, and face indices;
+- fan-triangulates polygon faces;
+- removes repeated-index, non-finite, and degenerate triangles;
+- normalizes height-field winding toward +Z;
+- compacts the used vertices and computes area-weighted normals; and
+- preserves one RGB color per exported vertex.
+
+Standalone OBJ keeps the active units and Z-up coordinates. GLB applies a
+proper rotation to right-handed Y-up coordinates and scales positions to
+meters; it also converts sampled sRGB channels to glTF's linear vertex-color
+space. Pattern modules should continue to emit active-unit, Z-up geometry and
+normalized image RGB; they should not perform format-specific conversion.
 
 ## Performance / fast path
 

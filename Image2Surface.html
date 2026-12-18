@@ -6,9 +6,9 @@
         <title>Image 2 Surface</title>
         <!-- Prebuilt daisyUI + Tailwind styles (see src/tailwind.css / npm run build:css).
              The ?v= query string busts Fusion's CEF cache when these files change. -->
-        <link href="css/app.css?v=14" rel="stylesheet" type="text/css">
+        <link href="css/app.css?v=15" rel="stylesheet" type="text/css">
         <!-- App-specific structural styles (viewport + load prompt overlay). -->
-        <link href="css/style.css?v=14" rel="stylesheet" type="text/css">
+        <link href="css/style.css?v=15" rel="stylesheet" type="text/css">
         <!-- Three.js ES modules via jsDelivr (see https://threejs.org/manual/#en/installation). -->
         <script type="importmap">
         {
@@ -77,6 +77,18 @@
                         <select id="ctrl-gridPattern" class="select select-sm select-primary w-full"></select>
                     </div>
 
+                    <!-- Standalone only; Fusion supplies the active document unit. -->
+                    <div class="form-control" id="row-unit" style="display: none">
+                        <label class="block text-xs opacity-70 mb-1" for="ctrl-unit">Model Units</label>
+                        <select id="ctrl-unit" class="select select-sm select-primary w-full">
+                            <option value="mm">Millimeters (mm)</option>
+                            <option value="cm">Centimeters (cm)</option>
+                            <option value="m">Meters (m)</option>
+                            <option value="in">Inches (in)</option>
+                            <option value="ft">Feet (ft)</option>
+                        </select>
+                    </div>
+
                     <!-- Per-pattern parameters (rebuilt by renderPatternParams when the pattern changes) -->
                     <div id="pattern-params" class="space-y-3"></div>
 
@@ -122,8 +134,14 @@
 
                 <!-- Actions -->
                 <div class="grid grid-cols-2 gap-2 pt-1">
-                    <button type="button" id="btn-generate" onclick="sendInfoToFusion()" class="btn btn-primary btn-sm">
+                    <button type="button" id="btn-generate" onclick="sendInfoToFusion()" class="btn btn-primary btn-sm" style="display: none">
                         Generate Surface
+                    </button>
+                    <button type="button" id="btn-download-glb" onclick="downloadSurface('glb')" class="btn btn-primary btn-sm" style="display: none">
+                        Download GLB
+                    </button>
+                    <button type="button" id="btn-download-obj" onclick="downloadSurface('obj')" class="btn btn-primary btn-sm" style="display: none">
+                        Download OBJ
                     </button>
                     <button type="button" id="btn-clear" onclick="clearImage()" class="btn btn-outline btn-sm">
                         Clear Image
@@ -147,19 +165,20 @@
                 <div class="flex items-center justify-between">
                     <span class="text-[10px] opacity-75">github.com/hanskellner/Fusion360Image2Surface</span>
                     <!-- Build marker - confirms which page version Fusion actually loaded. -->
-                    <span class="text-[10px] opacity-75 font-mono">v22</span>
+                    <span class="text-[10px] opacity-75 font-mono">v23</span>
                 </div>
             </div>
         </div>
 
         <script src="js/Utils.js?v=21"></script>
+        <script src="js/ModelExport.js?v=23"></script>
         <!-- Grid pattern registry + generators (globals used by image2surface.js). -->
         <script src="js/gridpatterns/GridPatterns.js?v=21"></script>
         <script src="js/gridpatterns/RectangularGridPattern.js?v=21"></script>
         <script src="js/gridpatterns/HexagonalGridPattern.js?v=21"></script>
         <script src="js/gridpatterns/TriangularGridPattern.js?v=21"></script>
         <script src="js/gridpatterns/CircularGridPattern.js?v=21"></script>
-        <script type="module" src="js/image2surface.js?v=22"></script>
+        <script type="module" src="js/image2surface.js?v=23"></script>
 
     </body>
 </html>
